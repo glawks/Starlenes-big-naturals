@@ -20,7 +20,8 @@
 
 namespace {
 
-// Game-memory layout of the NTSC-U build (Lombyte decomp, hoverboard_girl.c).
+// Game-memory layout, the same on both discs (Lombyte decomp, hoverboard_girl.c; rac1-decomp,
+// l05_rilgar/electric_gate.c, HGState).
 constexpr openrac::gaddr kStatePtrOffset = 0x78;      // moby -> HoverboardGirlState*
 constexpr openrac::gaddr kCountOffset = 0x260;        // state -> breast_growth_count (s32)
 constexpr openrac::gaddr kJointsOffset = 0x40;        // state -> joints[4], 0x80 bytes each
@@ -31,9 +32,18 @@ constexpr int kBreastJointA = 2;                      // the two joints the game
 constexpr int kBreastJointB = 3;
 
 constexpr int kLevelRilgar = 5;
-constexpr openrac::gaddr kGlobalCount = 0x00161ED0;   // D_L05_00161ED0 breast_growth_count_gp
-constexpr openrac::gaddr kGlobalGameMode = 0x0015F5C4; // D_L05_0015F5C4 game_mode (2 = cutscene)
-constexpr openrac::gaddr kGlobalFrame = 0x0015F5CC;   // D_L05_0015F5CC frame_number
+
+// Rilgar's level-program globals, which sit at different addresses on each disc.
+struct Globals {
+    openrac::gaddr count;      // breast_growth_count_gp
+    openrac::gaddr game_mode;  // game_mode (2 = cutscene)
+    openrac::gaddr frame;      // frame_number
+};
+// NTSC-U (SCUS_971.99): Lombyte, src/overlays/l05/mobys/hoverboard_girl.c.
+constexpr Globals kNtsc = {0x00161ED0, 0x0015F5C4, 0x0015F5CC};
+// PAL (SCES_509.16, disc v2.00): rac1-decomp, config/names.tsv (g_breast_growth_count, game_mode,
+// rilgar_frame_count).
+constexpr Globals kPal = {0x00161F90, 0x0015F6A8, 0x0015F6B0};
 
 constexpr std::int32_t kMidway = 10;                  // the game clamps its counter to 0..20
 constexpr int kGameCap = 20;
@@ -46,6 +56,7 @@ struct Gag {
     float scale_per_count = 0.51f;
     float max_scale = 496.0f;
     bool crouch_shrinks = true;
+    Globals globals = kNtsc;
 
     // Where this mod's counter stands, and what it last wrote to the game's.
     std::int32_t count = 0;
@@ -68,9 +79,9 @@ void girl_update(openrac::Mod& mod, openrac::Original<void(std::uint32_t)> origi
         return;
     }
 
-    const openrac::gaddr global_count = mod.relocate_level(kLevelRilgar, kGlobalCount);
-    const openrac::gaddr global_mode = mod.relocate_level(kLevelRilgar, kGlobalGameMode);
-    const openrac::gaddr global_frame = mod.relocate_level(kLevelRilgar, kGlobalFrame);
+    const openrac::gaddr global_count = mod.relocate_level(kLevelRilgar, g.globals.count);
+    const openrac::gaddr global_mode = mod.relocate_level(kLevelRilgar, g.globals.game_mode);
+    const openrac::gaddr global_frame = mod.relocate_level(kLevelRilgar, g.globals.frame);
     const bool cutscene = mem.read<std::int32_t>(global_mode) == kCutscene;
 
     // A new girl (level loaded again) or a counter changed from outside: take the game's value.
@@ -116,8 +127,12 @@ void load(openrac::Mod& mod) {
     if (mod.game() != "rac1") {
         throw openrac::Error("this mod is for Ratchet & Clank");
     }
-    if (mod.version() != "ntsc") {
-        throw openrac::Error("this mod's memory layout is for the NTSC-U disc");
+    if (mod.version() == "ntsc") {
+        g.globals = kNtsc;
+    } else if (mod.version() == "pal") {
+        g.globals = kPal;
+    } else {
+        throw openrac::Error("this mod knows the NTSC-U and PAL (v2.00) discs' memory only");
     }
 
     g.step = mod.setting<int>("step");
@@ -134,4 +149,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("starlenes-big-naturals", "0.1.1", load)
+OPENRAC_MOD_CPP("starlenes-big-naturals", "0.2.0", load)
