@@ -15,18 +15,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Plain fetch_sdk (no MSVC env)
-        continue-on-error: true
-        run: python tools/fetch_sdk.py
-      - name: By hand, traced
-        continue-on-error: true
+      - name: fetch_sdk, traced
         run: |
           git --version
-          git config --system -l --show-origin || true
-          git config --global -l --show-origin || true
-          rm -rf /d/w && git init -q --template= /d/w && cd /d/w
-          git remote add origin https://github.com/OpenRAC/OpenRAC.git
-          git fetch -q --depth 1 --filter=blob:none origin 9258f9a7dc4e32ebd1f912c5d09870ec9824aca4
-          echo "--- local config"; git config --local -l
-          GIT_TRACE=1 GIT_TRACE_PACKET=0 git -c core.autocrlf=false -c core.eol=lf checkout -q 9258f9a7dc4e32ebd1f912c5d09870ec9824aca4 -- sdk/LICENSE 2>&1 | head -60
-          ls sdk || true
+          GIT_TRACE=1 python tools/fetch_sdk.py 2>trace.txt; rc=$?
+          grep -c "negotiationAlgorithm=noop fetch" trace.txt || true
+          tail -5 trace.txt
+          ls .sdk/openrac-mod-sdk-*/cmake
+          exit $rc
