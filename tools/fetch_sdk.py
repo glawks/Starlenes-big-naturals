@@ -166,10 +166,24 @@ def fetch_git(lock: dict, local: Path | None) -> int:
         else:
             say(f"no address had the commit {commit}")
             return 1
+        # sdk/'s files, fetched by name in one go. A checkout would fetch them itself, one by one, but
+        # Git for Windows (2.56) loses what that lazy fetch brings ("unable to read sha1 file").
+        tree = git("-C", work, "ls-tree", "-r", commit, "--", "sdk")
+        blobs = [line.split()[2] for line in tree.stdout.splitlines() if line.split()[1:2] == ["blob"]]
+        if tree.returncode != 0 or not blobs:
+            say(f"the commit {commit} has no SDK (sdk/)")
+            return 1
+        got = git("-C", work, "fetch", "-q", "--no-tags", "origin", *blobs)
+        if got.returncode != 0:
+            say(f"could not fetch the SDK's files: {last_line(got)}")
+            return 1
         # Only sdk/, as the repository has it (no line-ending changes from the user's settings).
         done = git("-C", work, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
                    "checkout", "-q", commit, "--", "sdk")
-        if done.returncode != 0 or not (work / "sdk" / "cmake").is_dir():
+        if done.returncode != 0:
+            say(f"could not check out sdk/ of {commit}:\n{done.stderr.strip() or 'no answer'}")
+            return 1
+        if not (work / "sdk" / "cmake").is_dir():
             say(f"the commit {commit} has no SDK (sdk/cmake/)")
             return 1
         remove(dest / top)
