@@ -1,0 +1,63 @@
+{
+  "format": 2,
+  "id": "starlenes-big-naturals",
+  "name": "Starlene's Big Naturals",
+  "version": "0.1.0",
+  "author": "glawks",
+  "description": "Turns up the hoverboard girl easter egg on Rilgar: every flip adds ten steps instead of one, and the caps are far higher than the game's.",
+  "license": "MIT",
+  "api": "1.1",
+  "games": {
+    "rac1": [
+      "ntsc"
+    ]
+  },
+  "hooks": [
+    "rac1.moby.hoverboard_girl.update"
+  ],
+  "settings": [
+    {
+      "key": "step",
+      "name": "Steps per flip",
+      "type": "int",
+      "default": 10,
+      "min": 1,
+      "max": 100,
+      "description": "How many steps one flip adds (the game adds 1)."
+    },
+    {
+      "key": "max_count",
+      "name": "Step cap",
+      "type": "int",
+      "default": 10000,
+      "min": 1,
+      "max": 10000,
+      "description": "The most steps that count (the game stops at 20)."
+    },
+    {
+      "key": "scale_per_count",
+      "name": "Growth per step",
+      "type": "float",
+      "default": 0.51,
+      "min": 0.01,
+      "max": 5.0,
+      "description": "Size added per step (the game uses 0.15)."
+    },
+    {
+      "key": "max_scale",
+      "name": "Size cap",
+      "type": "float",
+      "default": 496.0,
+      "min": 1.0,
+      "max": 500.0,
+      "description": "The largest size, as a multiple of normal (the game stops at 3.7)."
+    },
+    {
+      "key": "crouch_shrinks",
+      "name": "Crouching shrinks",
+      "type": "bool",
+      "default": true,
+      "description": "Crouching near her takes one step off every few frames, as in the game."
+    }
+  ]
+}
