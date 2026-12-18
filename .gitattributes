@@ -1,0 +1,7 @@
+# One line ending everywhere, so the Windows build packages the same README and manifest as the
+# others (the merge step checks that every platform's archive holds identical shared files).
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.glb binary
+*.png binary
