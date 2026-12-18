@@ -134,4 +134,4 @@ void load(openrac::Mod& mod) {
 
 }  // namespace
 
-OPENRAC_MOD_CPP("starlenes-big-naturals", "0.1.0", load)
+OPENRAC_MOD_CPP("starlenes-big-naturals", "0.1.1", load)
