@@ -169,7 +169,10 @@ def fetch_git(lock: dict, local: Path | None) -> int:
         # Only sdk/, as the repository has it (no line-ending changes from the user's settings).
         done = git("-C", work, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
                    "checkout", "-q", commit, "--", "sdk")
-        if done.returncode != 0 or not (work / "sdk" / "cmake").is_dir():
+        if done.returncode != 0:
+            say(f"could not check out sdk/ of {commit}:\n{done.stderr.strip() or 'no answer'}")
+            return 1
+        if not (work / "sdk" / "cmake").is_dir():
             say(f"the commit {commit} has no SDK (sdk/cmake/)")
             return 1
         remove(dest / top)
